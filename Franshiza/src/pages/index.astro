@@ -1,0 +1,506 @@
+---
+import Franchise from '../layouts/Franchise.astro';
+import network from '../data/network.json';
+
+/* Пунктир — поле, которое ещё нужно заполнить из данных сети. По умолчанию скрыто, видно по ?draft */
+const T = (s: string) => `<span class="tbd">${s}</span>`;
+
+/* ---------- Манифест: слова проявляются при прокрутке ---------- */
+const manifesto = 'Вы много лет строили карьеру и знаете цену деньгам. Хотите своё дело, но не готовы ставить накопления на обещания. Мы и не просим: мы знаем, сколько стоит каждая полка, сколько длится каждый этап и где обычно ошибаются.';
+
+/* ---------- Формула: лента карточек ---------- */
+const formula = [
+  ['1', 'Стильно', 'Всё, что видит гость, хочется сфотографировать. Без лофта и пафоса.', '/photos/real/hall-2.jpg'],
+  ['2', 'Рационально по цене', 'Стильный интерьер за 5–10 тыс. ₽ в сезон, оборудование по ценам сети.', ''],
+  ['3', 'Бережно к ресурсам', 'Деньги, время людей и материалы. Печатаем своё, а не закупаем лишнее.', ''],
+  ['4', 'Можно сделать самому', 'Финмодель собираете вы, точка собирается по инструкции.', '/photos/real/detail.jpg'],
+  ['5', 'Понятно и прозрачно', 'Каждая полочка подписана. Никаких «узнайте у менеджера».', ''],
+];
+
+/* ---------- Точка: что на фото и что за кадром. x/y — % от кадра ---------- */
+const budgetGroups = [
+  { title: 'Помещение и оборудование', items: ['Ремонт по проекту сети', 'Четыре кресла, мойки и рабочие станции', 'Освещение, вывеска и стартовый набор косметики'], note: 'Сумма зависит от состояния помещения и комплектации.' },
+  { title: 'Подготовка к открытию', items: ['Касса, онлайн-запись и видеоаналитика', 'Найм и обучение барберов', 'Маркетинг запуска'], note: 'Состав работ уточняется после выбора локации.' },
+  { title: 'Взнос и финансовая подушка', items: ['Паушальный взнос — 750 000 ₽ при подписании', 'Резерв на аренду, зарплаты и другие расходы — от шести месяцев'], note: 'Резерв нужен сверх вложений. Включение взноса в стартовую сумму уточняется по смете.' },
+];
+
+/* ---------- Точки сети ---------- */
+const pts: [string, number, number, number, number, number][] = [
+  ['Санкт-Петербург', 2023, 4, 7, 79, 2353000], ['Нижневартовск', 2018, 8, 11, 57, 2674073], ['Тамбов', 2018, 4, 7, 52.8, 1636738],
+  ['Самара', 2017, 4, 8, 54.6, 1628938], ['Пенза', 2018, 5, 8, 68.1, 1267311],
+];
+
+/* ---------- Система: один визит гостя. Время — пример ---------- */
+const visit = [
+  ['10:02', 'Гость', 'Записался в приложении', 'Онлайн-запись DIKIDI, без звонка'],
+  ['10:03', 'AI Admin', 'Подтвердил запись', 'Ответил гостю и поставил напоминание'],
+  ['11:30', 'Видеоаналитика', 'Стрижка началась', 'Время и загрузка мастера считаются сами'],
+  ['12:14', 'Касса', 'Оплата Яндекс Пэй', 'Чек без ручного учёта'],
+  ['21:40', 'Владелец', 'Отчёт за день готов', 'Выручка, загрузка, средний чек — в телефоне'],
+];
+const twice = [
+  ['Гость звонит, администратор записывает', 'Записать без ошибок', 'AI Admin и онлайн-запись принимают гостей сами'],
+  ['Владелец не знает, как работают мастера', 'Посмотреть записи с камер', 'Видеоаналитика считает гостей, время и простои'],
+  ['Отчёт по выручке собирают вручную', 'Свести кассу в таблицу', 'Отчёт приходит в телефон каждый вечер'],
+  ['Новый сезонный декор для точек', 'Закупить у поставщика', '3D-лаборатория печатает комплект за 5–10 тыс. ₽'],
+];
+
+/* ---------- Шаги: [название, пояснение, вы, мы, фаза, старт, длительность] — сроки примерные ---------- */
+const steps: [string, string, string, string, string, number, number][] = [
+  ['Обучение', 'онлайн-институт партнёра', 'Проходите курс', 'Даём программу и куратора', 'prep', 0, 3],
+  ['Локация', 'подбор и проверка помещения', 'Предлагаете варианты', 'Аналитика и заключение по каждому', 'prep', 1, 4],
+  ['Проект и ремонт', 'типовой дизайн-проект', 'Нанимаете подрядчика', 'Проект и контроль по фото', 'build', 5, 8],
+  ['Мебель и оборудование', 'поставка по ценам сети', 'Оплачиваете', 'Заказ и логистика', 'build', 8, 5],
+  ['Интерьер', 'свет, бра, кашпо, подставки', '—', 'Печатаем в 3D-лаборатории', 'build', 10, 3],
+  ['Команда', 'найм и обучение барберов', 'Финальные собеседования', 'Академия BORODACH', 'launch', 9, 6],
+  ['Системы', 'запись, касса, AI-система, камеры', '—', 'Настраиваем под ключ', 'launch', 12, 2],
+  ['Маркетинг запуска', 'реклама в районе, карты', 'Утверждаете', 'Запускаем до открытия', 'launch', 12, 4],
+  ['Открытие', 'первые гости в первый день', 'Встречаете гостей', 'Сопровождаем первые месяцы', 'open', 16, 0],
+];
+const W = 16, pct = (w: number) => (w / W) * 100;
+
+/* ---------- Риски ---------- */
+const risks = [
+  ['Не то место', 'Красивый ремонт, но мимо нет людей.', 'Проверяем локацию до аренды: трафик, конкуренты, жилые дома рядом. Без нашего заключения точку не открываем.', 'не подписывать аренду раньше заключения'],
+  ['Не хватило денег', 'Точка открылась, а платить аренду в первые месяцы нечем.', 'Считаем подушку вместе с вами и честно говорим «рано», если её нет. Лучше потерять партнёра, чем его деньги.', 'отложить 6+ месяцев расходов отдельно'],
+  ['Нет барберов', 'Кресла есть, мастеров нет.', `Академия BORODACH набирает и обучает команду к дню открытия. ${T('поддержка при уходе мастера?')}`, 'прийти на финальные собеседования'],
+  ['Медленный старт', 'База растёт дольше плана.', `Запускаем маркетинг в районе до открытия и подключаем федеральный маркетинг сети. ${T('регулярный разбор цифр?')}`, 'не урезать маркетинг в первые месяцы'],
+  ['Точка без присмотра', 'Не видно, что происходит, выручка «утекает».', 'Ставим AI-систему и видеоаналитику: загрузка, работа мастеров и выручка — в телефоне с первого дня.', 'смотреть отчёт раз в день'],
+];
+
+/* ---------- Кому подходит ---------- */
+const yes: [string, string][] = [
+  ['Хотите своё дело и готовы им заниматься — сами или через управляющего', '/photos/real/reception.jpg'],
+  ['Готовы работать по стандартам сети — от выбора помещения до интерьера', '/photos/real/entrance.jpg'],
+  ['Имеете подушку на 6+ месяцев расходов сверх вложений', '/photos/real/lounge.jpg'],
+  ['Сделаете точку главным проектом на первые 1,5–2 года', '/photos/real/hall.jpg'],
+  ['Уже владеете BORODACH и думаете о второй точке', '/photos/real/plants.jpg'],
+];
+const no = ['Ищете пассивный доход и не планируете вникать', 'Хотите сделать «по-своему» и спорить с брендбуком', 'Вкладываете последние деньги без запаса', 'Ведёте параллельно несколько бизнесов', 'Барбер, который хочет салон «под себя» — для вас есть академия'];
+
+const faq = [
+  ['Сколько реально нужно денег?', `От 2,5 млн ₽ на открытие плюс подушка на 6 месяцев расходов. Точную сумму для вашего города покажет калькулятор выше. В крупных городах вложения заметно выше. ${T('честный верхний диапазон')}`],
+  ['Чем вы отличаетесь от TOPGUN и OldBoy?', 'Мы не продаём атмосферу «мужского клуба». BORODACH — семейный барбершоп у дома, а для владельца — точка, которую видно с телефона. И мы показываем цены до звонка.'],
+  ['Нужен ли опыт в бизнесе или в барберинге?', 'Нет. Большинство наших партнёров пришли из найма. Опыт заменяет онлайн-институт партнёра и сопровождение.'],
+  ['Можно ли не работать в точке самому?', 'Да, через управляющего. Но первые месяцы вам стоит быть рядом — так точка быстрее выходит на базу.'],
+  ['Что будет, если точка не выйдет на план?', `Риски описаны в блоке «Где можно потерять деньги». ${T('что делает сеть: разбор, план действий, условия')}`],
+  ['Что входит в паушальный взнос, а что нет?', 'Полный список — в смете. Если чего-то там нет, значит, это не входит.'],
+];
+const faqDraft = [['Есть ли эксклюзивность района или города?', 'условия'], ['Можно ли выкупить действующую точку?', 'есть ли сейчас точки на продажу'], ['Сколько времени до открытия?', 'N недель от подписания договора']];
+const leadEndpoint = import.meta.env.PUBLIC_FRANCHISE_LEAD_ENDPOINT?.trim();
+const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<Franchise title="BORODACH — франшиза барбершопов у дома">
+<div class="fr" id="top">
+
+  <section class="fr-hero">
+    <div class="wrap fr-hero__grid">
+      <div class="fr-hero__copy">
+        <h1 class="fr-hero__h1">Барбершоп, в&nbsp;котором всё посчитано</h1>
+        <p class="fr-hero__lead">Откройте BORODACH у дома. Посмотрите, из чего складывается бюджет, и посчитайте, как будет работать точка в вашем городе.</p>
+        <div class="fr-hero__ctas"><a class="btn primary" href="#raschet">Посчитать для моего города</a></div>
+      </div>
+      <figure class="fr-hero__media">
+        <img class="fr-hero__photo" src="/photos/franchise-owner.webp" alt="Владелец держит iPhone со сводкой на фоне работающего барбершопа" width="1536" height="1024" fetchpriority="high" />
+        <figcaption class="fr-hero__cap">Пример отчёта владельца · иллюстрация, данные условные</figcaption>
+        <dl class="fr-hero__facts">
+          <div><dt class="num">{network.shops_total}</dt><dd>барбершопов в {network.cities_total} городах</dd></div>
+          <div><dt class="num">от 2,5 млн ₽</dt><dd>на открытие Regular</dd></div>
+          <div><dt class="num">от 6 мес.</dt><dd>расходов в резерве сверх вложений</dd></div>
+        </dl>
+      </figure>
+    </div>
+  </section>
+
+  <section class="fr-sec fr-budget" id="tochka">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Бюджет открытия</h2>
+      <p class="fr-lead">Формат Regular · 60–80 м² · 4 кресла</p>
+    </div>
+    <div class="wrap fr-budget__grid">
+      <figure class="fr-budget__media">
+        <img src="/photos/real/work.jpg" alt="Рабочие места и кресла в действующем барбершопе BORODACH" width="2200" height="1772" loading="lazy" />
+        <figcaption>Действующий барбершоп BORODACH</figcaption>
+      </figure>
+      <div class="fr-budget__body">
+        <p class="fr-budget__total"><strong class="num">от 2,5 млн ₽</strong> <span>на открытие точки</span></p>
+        <div class="fr-budget__groups">
+          {budgetGroups.map(({ title, items, note }) => (
+            <details>
+              <summary>{title}</summary>
+              <ul>{items.map((item) => <li>{item}</li>)}</ul>
+              <p>{note}</p>
+            </details>
+          ))}
+        </div>
+        <a class="fr-budget__link" href="#raschet">Посчитать свой вариант <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Расчёт ============ -->
+  <section class="fr-sec" id="raschet">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Посчитайте свой барбершоп</h2>
+      <p class="fr-lead">Показываем коридор: осторожный, средний и хороший сценарий — а не одну красивую цифру.</p>
+    </div>
+    <div class="wrap fr-calc">
+      <form class="fr-calc__ctl" id="cf" onsubmit="return false" data-rv>
+        <p class="fr-say">
+          Открываю BORODACH
+          <span class="fr-say__f fr-say__sel"><label class="sr" for="city">Город</label><select id="city"><option value="m">в миллионнике</option><option value="r" selected>в областном центре</option><option value="s">в городе до 300 тыс.</option></select></span>
+          на
+          <span class="fr-say__seg" id="chairs" role="group" aria-label="Кресел" style="--k:1;--n:4">{[3, 4, 5, 6].map((c) => <button type="button" class={c === 4 ? 'on' : ''} aria-pressed={c === 4 ? 'true' : 'false'}>{c}</button>)}<span class="fr-seg__thumb" aria-hidden="true"></span></span>
+          кресла. Средний чек —
+          <span class="fr-say__f fr-say__num"><label class="sr" for="chk">Средний чек, ₽</label><input id="chk" type="number" inputmode="numeric" min="800" max="4000" step="50" value="1700" /> ₽</span>,
+          управляю
+          <span class="fr-say__f fr-say__sel"><label class="sr" for="mgr">Кто управляет</label><select id="mgr"><option value="0">сам</option><option value="1">через управляющего</option></select></span>.
+        </p>
+        <div class="fr-say__load">
+          <label for="load">Загрузка кресел <output id="loadv" for="load">55%</output></label>
+          <input id="load" class="fr-range" type="range" min="35" max="80" value="55" />
+          <div class="fr-say__scale" aria-hidden="true"><span>35%</span><span>в точках сети из таблицы ниже — 53–79%</span><span>80%</span></div>
+        </div>
+        <div class="fr-say__scn"><p>Сценарий</p>
+          <div class="fr-seg fr-seg--sc" id="scn" role="group" aria-label="Сценарий" style="--k:1;--n:3">
+          <button type="button" data-s="0">Осторожно</button><button type="button" data-s="1" class="on">Как у большинства</button><button type="button" data-s="2">Хорошо</button><span class="fr-seg__thumb" aria-hidden="true"></span>
+        </div>
+        </div>
+      </form>
+
+      <div class="fr-calc__out" data-rv style="--i:1">
+        <p class="fr-calc__example">Пример расчёта · условные данные</p>
+        <div class="fr-calc__nums">
+          <div><span>Вложения на старте</span><b class="num" id="cInv">–</b><small>без финансовой подушки</small></div>
+          <div><span>Расчётная окупаемость</span><b class="num" id="cPb">–</b><small>с учётом разгона</small></div>
+        </div>
+        <p class="fr-calc__profit"><strong id="cProf">–</strong> в месяц после выхода на план при загрузке <span id="cLoad">55</span>%</p>
+        <div class="fr-chart__hd"><span>Накоплено за вычетом вложений, по месяцам</span><span class="fr-chart__lg"><i></i>в минусе <i class="o"></i>в плюсе</span></div>
+        <div class="fr-chart" id="chart" aria-label="Накопленный результат по месяцам" role="img">
+          <span class="fr-chart__y" id="yTop"></span><span class="fr-chart__y fr-chart__y--b" id="yBot"></span>
+          <div class="fr-chart__zero"><span>0 ₽</span></div>
+          <div class="fr-chart__bars" id="bars"></div>
+          <div class="fr-chart__flag" id="flag"><b>—</b></div>
+          <div class="fr-chart__axis"><span>1 мес.</span><span>12</span><span>24</span><span>36 мес.</span></div>
+        </div>
+        <details class="fr-calc__more">
+          <summary>Из чего складывается месяц</summary>
+          <dl id="parts"></dl>
+        </details>
+        {leadEndpoint && <a class="btn primary fr-calc__go" href="#razgovor">Разобрать мой расчёт</a>}
+      </div>
+      <div class="fr-calc__notes">
+          <p class="fr-note">Платежи сети — роялти 35 000 ₽ и маркетинговый сбор 11 000 ₽ в месяц, фиксированно: растёт выручка — растёт ваша доля. На выход к стабильной базе у наших точек уходит 1,5–2 года, подушка закладывается на это время.</p>
+          <p class="fr-note"><b>Демо-расчёт:</b> аренда, зарплаты и коэффициенты условные, в продакшене подставляются из справочника сети по городам.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Точки сети ============ -->
+  <section class="fr-sec fr-sec--alt" id="seti">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Как работают точки сети</h2>
+      <p class="fr-lead">Выручка и загрузка действующих точек BORODACH. Период, за который рассчитаны показатели, в исходных данных не указан. <span class="tbd">период усреднения — уточнить; добавить 3–5 точек 2024–2025</span></p>
+    </div>
+    <div class="wrap">
+      <div class="fr-pts">
+        <div class="fr-pts__hd" aria-hidden="true"><span>Город</span><span>Открыта</span><span>Кресел / барберов</span><span>Загрузка</span><span>Выручка в месяц</span></div>
+        {pts.map((p, i) => (
+          <div class="fr-pts__row" data-rv style={`--i:${i}`}>
+            <b class="fr-pts__city">{p[0]}</b>
+            <span data-l="Открыта">{p[1]}</span>
+            <span data-l="Кресел / барберов">{p[2]} / {p[3]}</span>
+            <span class="fr-pts__load" data-l="Загрузка"><i><b style={`--w:${p[4] / 100}`}></b></i>{String(p[4]).replace('.', ',')}%</span>
+            <span class="fr-pts__rev num" data-l="Выручка в месяц">{p[5].toLocaleString('ru-RU')} ₽</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Манифест ============ -->
+  <section class="fr-sec fr-man">
+    <div class="wrap fr-man__grid">
+      <p class="fr-man__text" data-words>{manifesto.split(' ').map((w) => <><span class="w">{w}</span>{' '}</>)}</p>
+      <aside class="fr-man__aside" data-rv>
+        <p class="fr-man__q">«Стригут люди. Считает система»</p>
+        <p class="fr-man__src">Принцип сети BORODACH</p>
+      </aside>
+    </div>
+    <div class="wrap fr-trust">
+      <div data-rv><b class="num"><span data-count="550">550</span>+</b><span>барберов, все прошли нашу академию</span></div>
+      <div data-rv style="--i:1"><b class="num"><span data-count={network.cities_total}>{network.cities_total}</span></b><span>города, где гости уже знают BORODACH</span></div>
+      <div data-rv style="--i:2"><b class="num">с 2017</b><span>работает самая старая точка сети</span></div>
+      <div data-rv style="--i:3"><b class="num">Топ-100</b><span>рейтинг франшиз BIBOSS <span class="tbd">год</span></span></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Формула — лента ============ -->
+  <section class="fr-sec fr-rail" id="formula" data-rail>
+    <div class="fr-rail__sticky">
+      <div class="wrap fr-rail__head">
+        <h2 class="fr-h2">Формула BORODACH</h2>
+        <p class="fr-lead">Пять принципов, по которым хороший дизайн стал обычным делом, — применили к барбершопу. Сверху — слой AI First.</p>
+      </div>
+      <div class="fr-rail__track" data-track>
+        <article class="fr-fc fr-fc--ai">
+          <span class="fr-fc__n">AI</span>
+          <h3>AI First поверх всего</h3>
+          <p>Любой процесс сразу проверяем как кандидата на автоматизацию. Каждую задачу решаем дважды: как сделать — и как больше не делать руками.</p>
+          <a class="fr-fc__go" href="#sistema">BORODACH OS <Fragment set:html={arrow} /></a>
+        </article>
+        {formula.map(([n, t, d, img], i) => (
+          <article class={`fr-fc${img ? ' fr-fc--ph' : ''}`} style={`--i:${i}`}>
+            {img && <img src={img} alt="" loading="lazy" width="1693" height="2200" />}
+            <span class="fr-fc__n">{n}</span>
+            <h3>{t}</h3>
+            <p>{d}</p>
+          </article>
+        ))}
+        <article class="fr-fc fr-fc--lab">
+          <span class="fr-fc__n">3D</span>
+          <h3>Интерьер за 5–10 тысяч в сезон</h3>
+          <div class="fr-print" aria-hidden="true">
+            <svg viewBox="0 0 200 96"><path d="M100 0 v30" stroke="var(--ink)" stroke-width="2"/><path d="M76 30 h48 l-10 30 h-28z" fill="var(--ink)"/><path d="M80 34 h40" stroke="var(--orange)" stroke-width="3"/><ellipse cx="100" cy="82" rx="40" ry="8" fill="var(--orange)" opacity=".2"/></svg>
+            <span class="fr-print__noz"></span>
+          </div>
+          <p>Светильники, бра, кашпо и подставки печатаем сами, в своей 3D-лаборатории. Каждый сезон — новый набор деталей.</p>
+        </article>
+      </div>
+      <div class="wrap fr-rail__bar"><span class="fr-rail__prog"><i></i></span></div>
+    </div>
+  </section>
+
+  <!-- ============ 7. Бренд — фото во всю ширину ============ -->
+  <section class="fr-band">
+    <img class="fr-band__img" src="/photos/real/kids.jpg" alt="Отец с сыном в кресле BORODACH, мастер стрижёт мальчика" loading="lazy" width="2200" height="1772" />
+    <div class="fr-band__shade" aria-hidden="true"></div>
+    <div class="wrap fr-band__txt">
+      <h2 class="fr-h2" data-rv>Свой барбершоп у дома</h2>
+      <p data-rv style="--i:1">Свой барбершоп у дома. Светлый, тёплый, без пафоса и «мужского клуба». Сюда приходят одни, с другом или с сыном. Вы открываете не безымянный барбершоп, а место, которое уже знают в {network.cities_total} городах.</p>
+    </div>
+  </section>
+
+  <!-- ============ 8. Сеть рядом — бенто с фото ============ -->
+  <section class="fr-sec" id="set">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Поддержка сети</h2>
+      <p class="fr-lead">Вы не один на один с ремонтом, наймом и первыми гостями. Вот что даёт сеть каждой точке.</p>
+    </div>
+    <div class="wrap fr-bento">
+      <article class="fr-bt fr-bt--ph fr-bt--tall" data-rv>
+        <img src="/photos/real/hall-2.jpg" alt="" loading="lazy" width="1695" height="2200" />
+        <span class="fr-bt__n">01</span>
+        <div class="fr-bt__txt"><b class="fr-bt__big num">550+</b><h3>Своя академия барберов</h3><p>Учим мастеров с нуля и повышаем квалификацию действующих. Команда к открытию — наша забота.</p></div>
+      </article>
+      <article class="fr-bt fr-bt--ph" data-rv style="--i:1">
+        <img src="/photos/real/entrance.jpg" alt="" loading="lazy" width="1693" height="2200" />
+        <span class="fr-bt__n">02</span>
+        <div class="fr-bt__txt"><h3>Федеральный маркетинг</h3><p>Реклама бренда по стране и ежегодные розыгрыши для гостей.</p><span class="fr-bt__chip">ваша доля — 11 000 ₽ в месяц</span></div>
+      </article>
+      <article class="fr-bt fr-bt--dark" data-rv data-scene style="--i:2">
+        <span class="fr-bt__n">03</span>
+        <div class="fr-radar" aria-hidden="true">
+          <i class="fr-radar__ring"></i><i class="fr-radar__ring"></i><i class="fr-radar__ring"></i>
+          <i class="fr-radar__sweep"></i>
+          <i class="fr-radar__pt" style="--x:62%;--y:30%"></i><i class="fr-radar__pt" style="--x:28%;--y:64%"></i><i class="fr-radar__pt" style="--x:74%;--y:70%"></i><i class="fr-radar__pt" style="--x:36%;--y:26%"></i>
+          <i class="fr-radar__me"></i>
+        </div>
+        <div class="fr-bt__txt"><h3>Аналитика и финмодель</h3><p>Проверяем локацию до аренды: трафик, конкуренты, дома рядом. Считаем модель под ваш город.</p></div>
+      </article>
+      <article class="fr-bt fr-bt--wide" data-rv style="--i:1">
+        <span class="fr-bt__n">04—06</span>
+        <h3>Партнёры рядом</h3>
+        <ul class="fr-bt__list">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" /><circle cx="16" cy="8" r="3" /><path d="M2.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5M12.5 15.2c.9-.8 2.1-1.2 3.5-1.2 2.5 0 4.7 1.8 5.5 5" /></svg><b>Совет партнёров</b><span>Партнёры участвуют в решениях сети: стандарты, закупки, маркетинг.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4Z" /><path d="M8 9h8M8 12h5" /></svg><b>Чат партнёров</b><span>Сотня владельцев отвечает на вопросы друг друга быстрее любой поддержки.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg><b>Слёты партнёров</b><span>Офлайн-встречи: обмен опытом, новые стандарты, новинки 3D-лаборатории.</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 9. Система: люди на фото, система — уведомлениями ============ -->
+  <section class="fr-sec" id="sistema">
+    <div class="wrap">
+      <div class="fr-sys">
+        <div class="fr-sys__head">
+          <h2 class="fr-h2">Стригут люди. Считает система</h2>
+          <p class="fr-lead">Рутину забирает BORODACH OS, людям остаются мастерство и общение. Вам не нужно сидеть в барбершопе, чтобы знать, как он работает.</p>
+        </div>
+        <div class="fr-visit" data-scene>
+          <figure class="fr-visit__ph">
+            <img src="/photos/real/detail.jpg" alt="Руки барбера: ножницы и расчёска" loading="lazy" width="2200" height="1771" />
+            <figcaption><small>Делают люди</small><b>Стрижка, борода, разговор, хорошее настроение гостя</b></figcaption>
+          </figure>
+          <div class="fr-visit__sys">
+            <p class="fr-visit__lbl"><b>Делает система</b><span>один визит гостя, время для примера</span></p>
+            <ol class="fr-visit__feed">
+              {visit.map(([tm, who, t, d], i) => (
+                <li style={`--i:${i}`}><span class="fr-visit__tm num">{tm}</span><div><small>{who}</small><b>{t}</b><span>{d}</span></div></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+        <p class="fr-sys__os"><b>BORODACH OS</b> — одна система от записи гостя до отчёта владельцу. Её получает каждая точка сети в день открытия.</p>
+
+        <div class="fr-tw" data-scene>
+          <h3 class="fr-sys__h3">Каждую задачу решаем дважды</h3>
+          <p class="fr-tw__sub">Сначала — как сделать. Потом — как больше не делать руками.</p>
+          <ol class="fr-tw__list">
+            {twice.map((t, r) => (
+              <li style={`--r:${r}`}>
+                <span class="fr-tw__task">{t[0]}</span>
+                <span class="fr-tw__old"><s>{t[1]}</s></span>
+                <span class="fr-tw__new"><small>AI</small>{t[2]}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10. Шаги — прокрутка по неделям ============ -->
+  <section class="fr-sec fr-sec--alt fr-st" id="shagi">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">От договора до первого гостя</h2>
+      <p class="fr-lead">Большинство наших партнёров до нас работали по найму. Листайте — пройдём все 9 шагов по неделям: что делаете вы и что делаем мы.</p>
+    </div>
+    <div class="fr-pin" data-pin data-weeks style={`--steps:${W + 1}`}>
+      <div class="fr-pin__sticky">
+        <div class="wrap fr-st__grid">
+          <div class="fr-st__week"><span>Неделя</span><b class="num"><span data-wk>0</span><small>/{W}</small></b><p data-wk-label>Подписываем договор</p></div>
+          <div class="fr-gantt">
+            <div class="fr-gantt__scale" aria-hidden="true">{Array.from({ length: W / 4 + 1 }, (_, i) => <span style={`left:${pct(i * 4)}%`}>{i * 4}</span>)}</div>
+            <div class="fr-gantt__body">
+              <span class="fr-gantt__head" aria-hidden="true"></span>
+              {steps.map((s, i) => (
+                <div class={`fr-gantt__row ph-${s[4]}`} data-step={i} data-start={s[5]} data-dur={s[6]}>
+                  <span class="fr-gantt__lab"><i>{i + 1}</i>{s[0]}</span>
+                  <span class="fr-gantt__track">{s[4] === 'open'
+                    ? <span class="fr-gantt__dia" style={`left:${pct(s[5])}%`}></span>
+                    : <span class="fr-gantt__bar" style={`left:${pct(s[5])}%;width:${pct(s[6])}%`}><i></i></span>}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div class="fr-st__now" aria-live="polite">
+            <p class="fr-st__nowlbl">Сейчас</p>
+            <div data-now></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="application/json" id="st-data" set:html={JSON.stringify(steps)} />
+    <div class="wrap"><p class="fr-note fr-st__note">≈ 16 недель от подписания договора до первого гостя. Сроки — пример для прототипа. <span class="tbd">заменить на реальные</span></p></div>
+  </section>
+
+  <!-- ============ 11. Риски ============ -->
+  <section class="fr-sec" id="riski">
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Где можно потерять деньги</h2>
+      <p class="fr-lead">Бизнес без риска не бывает. Мы открыли больше сотни точек и знаем, где обычно ошибаются. Вот пять мест — и что сеть берёт на себя в каждом из них.</p>
+    </div>
+    <div class="wrap fr-risks">
+      {risks.map((r, i) => (
+        <div class={`fr-risk${i === 0 ? ' open' : ''}`} data-rv>
+          <button type="button" class="fr-risk__btn" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`rk${i}`}>
+            <span class="fr-risk__n">0{i + 1}</span><span class="fr-risk__t">{r[0]}</span><span class="fr-pm" aria-hidden="true"></span>
+          </button>
+          <div class="fr-risk__panel" id={`rk${i}`}>
+            <div class="fr-risk__in">
+              <div><small>Как бывает</small><p>{r[1]}</p></div>
+              <div class="we"><small>Что делаем мы</small><p set:html={r[2]} /></div>
+              <div><small>Ваша часть</small><p>{r[3]}</p></div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- ============ 12. Кому подходит ============ -->
+  <section class="fr-sec fr-sec--alt fr-fit" id="fit">
+    <div class="wrap fr-fit__grid">
+      <div class="fr-fit__media">
+        <div class="fr-fit__ph">{yes.map(([, img], i) => <img src={img} alt="" class={i === 0 ? 'on' : ''} data-i={i} loading="lazy" width="1693" height="2200" />)}</div>
+      </div>
+      <div class="fr-fit__list">
+        <h2 class="fr-h2">Честно: подойдём, если вы…</h2>
+        <ol>{yes.map(([t], i) => <li data-fit={i} class={i === 0 ? 'on' : ''}>{t}</li>)}</ol>
+        <div class="fr-fit__no">
+          <h3>Не подойдём, если вы</h3>
+          <ul>{no.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13. Форматы ============ -->
+  <section class="fr-sec" id="formaty">
+    <div class="wrap fr-head"><h2 class="fr-h2">Два способа стать BORODACH</h2></div>
+    <div class="wrap fr-fmt">
+      <article class="fr-fmt__card is-main" data-rv>
+        <p class="fr-fmt__tag">Открываете с нуля</p>
+        <h3>Новый барбершоп</h3>
+        <dl><div><dt>Вложения на старте</dt><dd>от 2,5 млн ₽</dd></div><div><dt>Паушальный взнос</dt><dd>750 000 ₽</dd></div><div><dt>Роялти</dt><dd>35 000 ₽/мес</dd></div><div><dt>Маркетинговый сбор</dt><dd>11 000 ₽/мес</dd></div><div><dt>Средний оборот</dt><dd>от 900 000 ₽/мес</dd></div><div><dt>Рентабельность</dt><dd>от 35%</dd></div><div><dt>Окупаемость</dt><dd>до 18 мес.</dd></div></dl>
+        <p class="fr-fmt__cond">Условие: подушка на 6+ месяцев расходов сверх вложений.</p>
+        <a class="btn primary" href="#raschet">Посчитать новый барбершоп</a>
+      </article>
+      <article class="fr-fmt__card" data-rv style="--i:1">
+        <p class="fr-fmt__tag">У вас уже есть барбершоп</p>
+        <h3>Ребрендинг</h3>
+        <dl><div data-tbd><dt>Вложения на старте</dt><dd><span class="tbd">из сметы</span></dd></div><div><dt>Паушальный взнос</dt><dd>100 000 ₽</dd></div><div><dt>Роялти</dt><dd>5% со 2-го мес.</dd></div><div><dt>Маркетинговый сбор</dt><dd>нет</dd></div><div data-tbd><dt>Средний оборот</dt><dd><span class="tbd">данные</span></dd></div><div data-tbd><dt>Окупаемость</dt><dd><span class="tbd">данные</span></dd></div></dl>
+        <p class="fr-fmt__cond">Вывеска BORODACH в первый месяц, ремонт под стандарты бренда — за 24 месяца.</p>
+        <a class="btn" href="#razgovor">Подходит ли мой барбершоп</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 14. Цифры сети — только в черновике, пока нет данных ============ -->
+  <section class="fr-sec fr-sec--alt" id="cifry" data-tbd>
+    <div class="wrap fr-head">
+      <h2 class="fr-h2">Цифры сети — открыто, каждый месяц</h2>
+      <p class="fr-lead">Мы публикуем показатели всей сети, а не только лучших точек. Включая закрытия. <span class="tbd">отчёт за ноябрь 2026, архив отчётов</span></p>
+    </div>
+    <div class="wrap fr-open">
+      {['Выручка сети за месяц', 'Средняя загрузка кресел', 'Средний чек', 'Открыли точек', 'Закрыли точек'].map((t) => <div><small>{t}</small><span class="tbd">данные</span></div>)}
+    </div>
+    <div class="wrap"><p class="fr-note">Письмо партнёрам от Владислава Гурова, CEO: что получилось, что нет и что меняем в сети. <span class="tbd">согласовать формат</span></p></div>
+  </section>
+
+  <!-- ============ 15. Вопросы ============ -->
+  <section class="fr-sec" id="voprosy">
+    <div class="wrap fr-faq">
+      <h2 class="fr-h2">Вопросы перед покупкой</h2>
+      <div>
+        {faq.map((f, i) => <details open={i === 0}><summary>{f[0]}<span class="fr-pm" aria-hidden="true"></span></summary><p set:html={f[1]} /></details>)}
+        {faqDraft.map((f) => <details data-tbd><summary>{f[0]}<span class="fr-pm" aria-hidden="true"></span></summary><p><span class="tbd">{f[1]}</span></p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 16. Счётчик ============ -->
+  <!-- ============ 17. Заявка — единственная оранжевая плоскость ============ -->
+  <section class="fr-cta" id="razgovor">
+    <div class="wrap fr-cta__grid">
+      <div>
+        <h2 class="fr-h2">{leadEndpoint ? "Давайте проверим ваш город" : "Рассчитайте бюджет для своего города"}</h2>
+        {leadEndpoint && <p class="fr-cta__lead">За 30 минут разберём ваш расчёт: город, район, бюджет и подушку. Если BORODACH вам не подходит — скажем прямо.</p>}
+
+      </div>
+      {leadEndpoint ? <form class="fr-form" id="lead" action={leadEndpoint} method="post">
+        <div class="fr-field"><label for="nm">Имя</label><input class="fr-input" id="nm" name="name" autocomplete="name" required /></div>
+        <div class="fr-field"><label for="ph">Телефон или Telegram</label><input class="fr-input" id="ph" name="contact" autocomplete="tel" required /></div>
+        <div class="fr-field"><label for="ct">Город</label><input class="fr-input" id="ct" name="city" autocomplete="address-level2" required /></div>
+        <div class="fr-field"><label for="bd">Бюджет</label><div class="fr-select"><select id="bd" name="budget"><option>до 3 млн ₽</option><option>3–5 млн ₽</option><option>больше 5 млн ₽</option></select></div></div>
+        <p class="fr-form__att" id="att">Ваш расчёт из калькулятора будет приложен к заявке.</p>
+        <button class="btn fr-submit" type="submit"><span class="fr-submit__t">Записаться на разбор города</span><span class="fr-submit__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span></button>
+        <p class="fr-note">Позвонит финансист сети, а не продажник. Без звонков «просто узнать, как дела».</p>
+        <p id="ok" class="fr-form__ok" role="status" hidden></p>
+      </form> : <div class="fr-form"><p>Приём заявок пока недоступен. Вы можете рассчитать бюджет для своего города.</p><a class="btn fr-submit" href="#raschet">Перейти к расчёту</a></div>}
+    </div>
+  </section>
+</div>
+</Franchise>

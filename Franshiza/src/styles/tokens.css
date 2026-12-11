@@ -1,0 +1,52 @@
+/* BORODACH — дизайн-токены сайта. Источник: брендбук + DESIGN.md */
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@900&family=Liter&display=swap');
+
+:root {
+  /* цвета */
+  --paper: #FAFAF8;
+  --alt: #EEEEEB;
+  --card: #FFFFFF;
+  --ink: #161616;
+  --ship: #404040;
+  --granite: #7D7D7D;
+  --cloud: #B4B4B4;
+  --star-dust: #A4A4A4;
+  --charcoal: #333333;
+  --line: #D4D4D0;
+  --orange: #FF4A00;
+  --on-orange: #161616;
+  --blue: #70ACF8; /* Crystal blue, почти не используем */
+  --herb: #5CAE5D; /* Herb, почти не используем */
+
+  /* шрифты */
+  --font-head: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif; /* 900, letter-spacing -0.05em */
+  --font-text: 'Liter', Arial, sans-serif; /* 400 */
+  --head-weight: 900;
+  --head-tracking: -0.05em;
+
+  /* шкала */
+  --h1: clamp(34px, 4.4vw, 52px);
+  --h2: clamp(28px, 3vw, 38px);
+  --h3: 20px;
+  --price: 24px;
+  --lead: 17px;
+  --text: 16px;
+  --caption: 14px;
+  --small: 13px;
+
+  /* отступы */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  --content: 1180px;
+  --gutter: max(4vw, 16px);
+
+  /* формы */
+  --radius-card: 16px;
+  --radius-photo: 12px;
+  --radius-btn: 12px;
+  --radius-chip: 6px;
+  --radius-pill: 999px;
+  --control: 48px;
+  --control-sm: 40px;
+  --line-thin: 1px solid var(--line);
+  --line-strong: 2px solid var(--ink);
+}

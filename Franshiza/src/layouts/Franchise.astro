@@ -1,0 +1,78 @@
+---
+import '../styles/global.css';
+import '../styles/franchise.css';
+
+interface Props { title: string; description?: string }
+const { title, description = 'Франшиза барбершопов BORODACH: цена, срок и риски каждого шага — на одной странице.' } = Astro.props;
+const acceptsLeads = Boolean(import.meta.env.PUBLIC_FRANCHISE_LEAD_ENDPOINT?.trim());
+const nav = [['#tochka', 'Бюджет'], ['#raschet', 'Расчёт'], ['#sistema', 'AI First'], ['#shagi', 'Шаги'], ['#riski', 'Риски'], ['#voprosy', 'Вопросы']];
+---
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAFAF8" />
+  <meta name="description" content={description} />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{title}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script is:inline>
+    /* js — анимации; still — «уменьшить движение»; draft (?draft) — показать поля, которые ещё нужно заполнить */
+    (function(){var d=document.documentElement;d.classList.add('js');
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('still');
+      if(/[?&]draft/.test(location.search))d.classList.add('draft');
+      setTimeout(function(){if(!window.__fr)d.classList.add('safe')},3000)})();
+  </script>
+</head>
+<body data-page="franchise">
+  <a class="sr" href="#main">К содержимому</a>
+  <header class="fh" id="fhead">
+    <div class="fh__bar">
+      <a class="lockup fh__logo" href="#top" aria-label="BORODACH франшиза, в начало страницы">
+        <img src="/brand/logo-dark.png" alt="" width="2950" height="628" />
+        <span class="lockup__tag">франшиза барбершопов у дома</span>
+      </a>
+      <nav class="fh__nav" id="fnav" aria-label="Разделы">
+        {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+      </nav>
+      <button class="fh__menu" type="button" aria-expanded="false" aria-controls="fnav" aria-label="Разделы"><span></span><span></span></button>
+      <a class="btn sm primary fh__cta" href={acceptsLeads ? "#razgovor" : "#raschet"}>{acceptsLeads ? "Стать партнёром" : "Посчитать"}</a>
+      <span class="fh__progress" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <slot />
+  </main>
+
+  <footer class="site-foot" data-foot>
+    <div class="wrap">
+      <div class="ft__cta">
+        <p class="ft__say">Хороший барбершоп — обычное дело.</p>
+        <div class="ft__acts">
+          <a class="btn primary" href={acceptsLeads ? "#razgovor" : "#tochka"}>{acceptsLeads ? "Разобрать мой город" : "Бюджет открытия"}</a>
+          <a class="btn fr-btn-light" href="#raschet">Посчитать ещё раз</a>
+        </div>
+      </div>
+      <div class="ft__cols">
+        <div class="ft__col"><h3>Франшиза</h3>{nav.map(([href, label]) => <a href={href}>{label}</a>)}</div>
+        <div class="ft__col"><h3>BORODACH</h3><a href="https://borodach.com/">Сайт для гостей <span class="arr">→</span></a><span class="tbd">контакты и юрлицо</span></div>
+        <div class="ft__col"><h3>Партнёрам</h3><a href="#tochka">Бюджет открытия</a><a href="#seti">Примеры действующих точек</a></div>
+      </div>
+      <div class="ft__logo" aria-hidden="true">
+        <img src="/brand/logo-light.png" alt="" width="2950" height="628" loading="lazy" />
+        <img class="ft__illu" src="/brand/illu/scissors.png" alt="" width="427" height="552" loading="lazy" />
+      </div>
+      <div class="ft__legal">
+        <span>© {new Date().getFullYear()} BORODACH · свой барбершоп у дома</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    import '../scripts/franchise.ts';
+  </script>
+</body>
+</html>
